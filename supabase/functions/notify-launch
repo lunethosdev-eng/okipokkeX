@@ -1,0 +1,54 @@
+// Manually send the global-launch announcement to subscribers who have not been notified.
+// Configure RESEND_API_KEY, FROM_EMAIL and LAUNCH_ADMIN_TOKEN as Supabase function secrets.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-launch-admin-token",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
+
+  const token = Deno.env.get("LAUNCH_ADMIN_TOKEN") ?? "";
+  if (!token || req.headers.get("x-launch-admin-token") !== token) {
+    return new Response("Unauthorized", { status: 401, headers: cors });
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const resendKey = Deno.env.get("RESEND_API_KEY")!;
+  const from = Deno.env.get("FROM_EMAIL")!;
+  if (!supabaseUrl || !serviceKey || !resendKey || !from) {
+    return new Response("Missing function secrets", { status: 500, headers: cors });
+  }
+
+  const db = createClient(supabaseUrl, serviceKey);
+  const { data: subscribers, error } = await db.from("launch_subscribers")
+    .select("id,email").is("notified_at", null).order("created_at", { ascending: true }).limit(100);
+  if (error) return new Response(error.message, { status: 500, headers: cors });
+
+  let sent = 0;
+  for (const subscriber of subscribers ?? []) {
+    const mail = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [subscriber.email],
+        subject: "Pokke ya está disponible",
+        html: "<div style='font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171717'><h1>Pokke ya está aquí.</h1><p>El lanzamiento global de Pokke ya está disponible. Puedes consultar las versiones oficiales y descargar la aplicación desde nuestra página.</p><p><a href='https://lunethosdev-eng.github.io/okipokkeX/'>Visitar la página de Pokke</a></p><p style='color:#777;font-size:12px'>Recibes este mensaje porque te registraste para recibir novedades de Pokke.</p></div>",
+      }),
+    });
+    if (!mail.ok) continue;
+    const { error: updateError } = await db.from("launch_subscribers")
+      .update({ notified_at: new Date().toISOString() }).eq("id", subscriber.id);
+    if (!updateError) sent++;
+  }
+
+  return new Response(JSON.stringify({ sent, total: subscribers?.length ?? 0 }), {
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+});
