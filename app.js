@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
       navExperience:'Experiencia',navCatalog:'Cómo funciona',navPreview:'Vista previa',navCommunity:'Comunidad',navAbout:'Nosotros',navDownload:'Descargar',navWeb:'Probar web',platformNote:'iOS, Windows y más plataformas: próximamente.',installerKicker:'ACTUALIZACIONES',installerDownload:'Descargar APK de terceros',installerPending:'APK de terceros: añade el archivo para habilitar la descarga',platformKicker:'UNA EXPERIENCIA EN EXPANSIÓN',platformTitle:'Donde escuchas.',platformBody:'Pokke ya está disponible en Android y en la web. Estamos preparando el camino para más plataformas.',platformAvailable:'Disponible',platformTry:'Probar ahora ↗',platformSoon:'Próximamente',universalTitle:'Instalador de terceros',universalBody:'Este APK es una herramienta de terceros y no ha sido creado por Pokke. Si decides usarlo, verifica su origen y úsalo bajo tu propia responsabilidad. Mientras tanto, algunas actualizaciones podrían requerir desinstalar la versión anterior antes de instalar la nueva; esperamos mejorar este proceso en el futuro.',discordJoin:'Unirse al Discord',
       eyebrow:'UNA NUEVA FORMA DE ESCUCHAR',heroTitle:'Tu música.<br><span class="muted-heading">Tus reglas.</span>',
       heroBody:'Una experiencia musical diseñada para sentirse tuya. Descubre, organiza y reproduce tus canciones desde un espacio limpio, cuidado y sin distracciones.',
-      getApp:'Probar Pokke Web',explore:'Explorar la experiencia',androidNote:'Android available · iOS and Windows coming soon',yourLibrary:'Tu biblioteca',alwaysYours:'Siempre a tu manera',soundOn:'El sonido, en primer plano',listenYourWay:'Escucha a tu ritmo',scroll:'DESCUBRE POKKE',
+      getApp:'Probar Pokke Web',explore:'Explorar la experiencia',androidNote:'Android y web disponibles · más plataformas próximamente',yourLibrary:'Tu biblioteca',alwaysYours:'Siempre a tu manera',soundOn:'El sonido, en primer plano',listenYourWay:'Escucha a tu ritmo',scroll:'DESCUBRE POKKE',
       statementKicker:'MENOS RUIDO. MÁS MÚSICA.',statementTitle:'La música es el centro.<br><span class="serif">Todo lo demás, no.</span>',statementBody:'Pokke apuesta por una interfaz serena, controles claros y una experiencia que deja espacio para lo importante: lo que estás escuchando.',
       featuresKicker:'HECHO PARA ESCUCHAR',featuresTitle:'Una experiencia con intención.',featuresIntro:'Cada detalle tiene un propósito: hacer que escuchar música se sienta sencillo otra vez.',
       featureOneTitle:'Tu espacio musical',featureOneBody:'Una biblioteca visual, portadas protagonistas y una interfaz pensada para acompañarte.',featureTwoTitle:'Diseño que respira',featureTwoBody:'Transiciones suaves, superficies translúcidas y modos claro y oscuro para elegir tu ambiente.',featureThreeTitle:'En evolución',featureThreeBody:'Un proyecto independiente que crece con ideas, comentarios y nuevas versiones.',
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
       navExperience:'Experience',navCatalog:'How it works',navPreview:'Preview',navCommunity:'Community',navAbout:'About',navDownload:'Download',navWeb:'Try the web app',platformNote:'iOS, Windows, and more platforms: coming soon.',installerKicker:'UPDATES',installerDownload:'Download third-party APK',installerPending:'Third-party APK: add the file to enable download',platformKicker:'EXPANDING THE EXPERIENCE',platformTitle:'Where you listen.',platformBody:'Pokke is available on Android and the web. We are preparing the way for more platforms.',platformAvailable:'Available',platformTry:'Try it now ↗',platformSoon:'Coming soon',universalTitle:'Third-party installer',universalBody:'This APK is a third-party tool and was not created by Pokke. If you choose to use it, verify its source and use it at your own risk. For now, some updates may require uninstalling the previous version before installing the new one; we hope to improve this process in the future.',discordJoin:'Join the Discord',
       eyebrow:'A NEW WAY TO LISTEN',heroTitle:'Your music.<br><span class="muted-heading">Your rules.</span>',
       heroBody:'A music experience designed to feel like yours. Discover, organize, and play your songs in a clean, considered space without distractions.',
-      getApp:'Try Pokke Web',explore:'Explore the experience',androidNote:'Android available · iOS and Windows coming soon',yourLibrary:'Your library',alwaysYours:'Always your way',soundOn:'Sound takes center stage',listenYourWay:'Listen at your pace',scroll:'DISCOVER POKKE',
+      getApp:'Try Pokke Web',explore:'Explore the experience',androidNote:'Android and web available · more platforms coming soon',yourLibrary:'Your library',alwaysYours:'Always your way',soundOn:'Sound takes center stage',listenYourWay:'Listen at your pace',scroll:'DISCOVER POKKE',
       statementKicker:'LESS NOISE. MORE MUSIC.',statementTitle:'Music is the center.<br><span class="serif">Everything else is not.</span>',statementBody:'Pokke focuses on a calm interface, clear controls, and an experience that leaves room for what matters: what you are listening to.',
       featuresKicker:'MADE FOR LISTENING',featuresTitle:'An experience with intention.',featuresIntro:'Every detail has a purpose: making listening to music feel simple again.',
       featureOneTitle:'Your music space',featureOneBody:'A visual library, cover art in focus, and an interface designed to be with you.',featureTwoTitle:'A design that breathes',featureTwoBody:'Soft transitions, translucent surfaces, and light and dark modes to set your mood.',featureThreeTitle:'Always evolving',featureThreeBody:'An independent project growing through ideas, feedback, and new releases.',
@@ -176,42 +176,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => {if(e.key==='Escape'&&!modal.hidden)closeModal();});
   $('#year').textContent = new Date().getFullYear();
 
-  async function loadReleases(){
-    const owner='lunethosdev-eng', repo='okipokkeX';
-    const latestTarget=$('#latest-download-container'), list=$('#versions-list');
-    try{
-      const response=await fetch(`https://api.github.com/repos/${owner}/${repo}/releases`);
-      if(!response.ok)throw new Error('GitHub releases unavailable');
-      const releases=await response.json();window.dispatchEvent(new CustomEvent('pokke:releases',{detail:releases}));
-      if(!releases.length){list.innerHTML=`<p class="release-empty">${t('noReleases')}</p>`;return;}
-      const latest=releases[0], apk=latest.assets.find(asset=>/\.apk$/i.test(asset.name)&&!/tv/i.test(asset.name));
-      latestTarget.innerHTML='';
-      const label=document.createElement('span');label.className='loading-line';label.textContent=latest.tag_name+(apk?' · APK':'');latestTarget.appendChild(label);
-      const link=document.createElement('a');link.className='button button-dark';link.href=apk?apk.browser_download_url:latest.html_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=apk?t('getApk'):t('viewGithub');latestTarget.appendChild(link);
-      list.innerHTML='';
-      releases.slice(0,6).forEach(release=>{
-        const row=document.createElement('div');row.className='release-row';
-        const meta=document.createElement('div');meta.className='release-meta';
-        const tag=document.createElement('span');tag.className='release-tag';tag.textContent=release.tag_name;
-        const badge=document.createElement('span');badge.className='release-badge';badge.textContent=(release.prerelease||/beta|alpha/i.test(release.tag_name))?t('beta'):t('stable');
-        const date=document.createElement('span');date.className='release-date';date.textContent=new Date(release.published_at).toLocaleDateString(lang==='es'?'es-SV':'en-US',{year:'numeric',month:'short',day:'numeric'});
-        meta.append(tag,badge,date);
-        const a=document.createElement('a');a.className='release-link';a.href=release.assets.find(asset=>/\.apk$/i.test(asset.name)&&!/tv/i.test(asset.name))?.browser_download_url||release.html_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t('getApk');
-        row.append(meta,a);list.appendChild(row);
-      });
-    }catch(error){
-      latestTarget.innerHTML='';
-      const fallback=document.createElement('a');fallback.className='button button-dark';fallback.href=`https://github.com/${owner}/${repo}/releases`;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent=t('viewReleases');latestTarget.appendChild(fallback);
-      list.innerHTML=`<p class="release-empty">${t('releaseFallback')}</p>`;
-    }
-  }
-
   async function checkUniversalInstaller(){
     const link=$('#universal-installer-link'), pending=$('#installer-pending'); if(!link||!pending)return;
     try{const r=await fetch('downloads/app.pwhs.universalinstaller_42.apk',{method:'HEAD',cache:'no-store'});if(r.ok){link.hidden=false;pending.hidden=true;}}catch(e){}
   }
 
   applyLanguage(lang);
-  loadReleases();
+  // downloads.js owns release discovery, architecture filtering and the version history.
   checkUniversalInstaller();
 });
